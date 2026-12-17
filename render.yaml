@@ -1,0 +1,7 @@
+# Render blueprint: serves this folder as a static website (no build step).
+services:
+  - type: web
+    name: value4farm-map
+    runtime: static
+    buildCommand: ""
+    staticPublishPath: .

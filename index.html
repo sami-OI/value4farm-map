@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Value4Farm Map</title>
+<meta name="claude:search" content="An interactive map of Europe showing farm energy audits for agrivoltaics (solar) and biogas, with one dot per audit coloured strong, moderate or challenging. Filter by technology, result area, farm type and size, click a country or audit, and open a visual report with a results wheel, SWOT matrix and a diagram linking answers to SWOT points. A traffic-light atlas of European farm renewable potential.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@700;900&display=swap">
+<link rel="icon" href="assets/Value4Farm_logo.svg">
+<style>
+:root{color-scheme:light;
+/* Value4Farm brand (v4f-style.css) */
+--v4f-base:#95C11F;--v4f-deep:#3E5A10;--v4f-accent:#F9B333;--v4f-ink:#2F3128;--v4f-muted:#5E6155;--v4f-neutral:#74776A;
+--v4f-line:#E4E6DC;--v4f-ground:#F6F7F2;--v4f-tint:#F1F7DF;--v4f-soft:#F4F9E6;
+--bg:#ffffff;--ink:var(--v4f-ink);--mute:var(--v4f-muted);--line:var(--v4f-line);--panel:var(--v4f-soft);
+--head:var(--v4f-deep);--headink:#ffffff;--sea:#EAF1F2;--land:#DCDFD4;--focus:var(--v4f-deep);
+/* result levels, same as the audit tool */
+--red:#E11D48;--amber:#FBBF24;--green:#059669;--amber-ink:#B45309;
+--serif:'Playfair Display',Georgia,serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--v4f-ground);color:var(--ink);font:16px/1.55 'DM Sans',system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-inline:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.topbar{background:#fff;border-bottom:1px solid var(--line);padding:14px max(4vw,16px)}
+.topbar .wrap{display:flex;align-items:center;gap:14px}
+.topbar img{height:40px;width:auto;display:block}
+.topbar .prod{border-left:1px solid var(--line);padding-left:14px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--v4f-muted)}
+.hero{padding-bottom:8px}
+.kicker{display:inline-block;background:var(--v4f-tint);color:var(--v4f-deep);border-radius:99px;padding:4px 12px;font-size:13px;font-weight:700;margin-bottom:12px}
+h1,h2,h3{font-family:var(--serif);color:var(--ink)}
+h1{font-size:clamp(36px,5vw,56px);line-height:1.05;margin:0 0 12px;font-weight:900}
+h2{font-size:26px;line-height:1.15;margin:0 0 6px;font-weight:700}
+h3{font-size:19px;margin:18px 0 8px;font-weight:700}
+h4{font-family:'DM Sans',system-ui,sans-serif}
+p{margin:0 0 10px;max-width:70ch}
+#finding{font-size:19px;color:var(--v4f-muted);max-width:62ch}
+.figs{display:flex;flex-wrap:wrap;gap:12px 36px;margin-top:18px}
+.fig b{display:block;font-size:34px;line-height:1.1}
+.fig{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 18px}
+.fig span{font-size:14px;color:var(--v4f-muted)}
+.fig.r b{color:var(--red)}.fig.a b{color:var(--amber-ink)}.fig.g b{color:var(--green)}
+.note{font-size:13px;color:var(--mute)}
+.hero .note{margin-top:14px;max-width:90ch}
+.controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:end;padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:var(--bg);z-index:5}
+@media(min-width:900px){.controls{position:sticky;top:0}}
+label.c{display:grid;gap:2px;font-size:13px;color:var(--mute)}
+select,input,button{font:inherit;font-size:16px;color:var(--ink)}
+select,input[type=search]{min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 10px}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{min-height:44px;padding:0 14px;border:0;background:var(--bg);cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--head);color:var(--headink);font-weight:700}
+button:focus-visible,select:focus-visible,input:focus-visible,path:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.main{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:20px;margin-top:16px}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.mapbox{scroll-margin-top:150px;position:relative;background:var(--sea);border:1px solid var(--line);border-radius:16px;overflow:hidden;aspect-ratio:1.2/1;min-height:300px}
+#map{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#map path.c{fill:var(--land);stroke:var(--bg);stroke-width:.5;cursor:pointer}
+#map path.c.sel{stroke:var(--ink);stroke-width:1.6}
+#map path.c:hover{stroke:var(--ink);stroke-width:1}
+.zoom{position:absolute;right:10px;top:10px;display:grid;gap:6px}
+.zoom button{min-height:40px;min-width:40px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer;padding:0 10px}
+#tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;box-shadow:0 6px 20px #0003;display:none;max-width:240px}
+.legend{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:8px}
+.ramp{height:10px;width:min(280px,60vw);border-radius:5px}
+.nodata{display:inline-block;width:14px;height:10px;background:var(--land);border-radius:2px;vertical-align:middle}
+aside{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:20px}
+@media(min-width:900px){.main{align-items:start}aside{height:var(--mh,auto);overflow-y:auto;overscroll-behavior:contain}}
+.chip{display:inline-block;padding:2px 10px;border-radius:99px;font-size:14px;font-weight:700;color:#fff}
+.chip.challenging{background:var(--red)}.chip.moderate{background:var(--amber);color:#3b2a00}.chip.strong{background:var(--green)}
+.row{display:grid;grid-template-columns:minmax(0,10.5em) minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.row .n{text-align:end;color:var(--mute)}
+.bar{display:flex;height:16px;border-radius:4px;overflow:hidden;background:var(--line)}
+.bar i{display:block;height:100%}.bar .fill{display:flex;height:100%;border-radius:4px;overflow:hidden}
+.bar .challenging{background:var(--red)}.bar .moderate{background:var(--amber)}.bar .strong{background:var(--green)}
+.weak{font-size:12px;font-weight:700;color:var(--red);margin-left:4px}
+.lower{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px}
+@media(max-width:900px){.lower{grid-template-columns:minmax(0,1fr)}}
+.scroll{overflow-x:auto}
+table{border-collapse:separate;border-spacing:3px;font-size:14px;width:100%}
+th{font-weight:600;color:var(--mute);text-align:start;padding:2px 4px}
+th.a{text-align:center;font-size:13px}
+td.h{height:30px;border-radius:4px;min-width:44px;text-align:center;font-size:12px;font-weight:700;color:#fff}
+td.h.w{outline:2px solid var(--ink);outline-offset:-2px}
+td.name{white-space:nowrap;padding-right:8px}
+tr.click{cursor:pointer}tr.click:hover td.name{text-decoration:underline}
+.months{display:flex;gap:4px;align-items:flex-end;height:180px;margin-top:10px}
+.months div{flex:1;display:flex;flex-direction:column-reverse;height:100%;justify-content:flex-start}
+.months i{display:block;width:100%}
+.mlab{display:flex;gap:4px;font-size:12px;color:var(--mute)}.mlab span{flex:1;text-align:center}
+.list{display:grid;gap:2px;max-height:520px;overflow:auto;margin-top:8px}
+.list button{all:unset;display:grid;grid-template-columns:9em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:14px;padding:6px 4px;border-radius:6px;cursor:pointer}
+.list button:hover,.list button:focus-visible{background:var(--panel);outline:2px solid var(--focus)}
+.list .n{text-align:end;color:var(--mute)}
+details{border-top:1px solid var(--line);padding-top:14px}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+textarea{width:100%;min-height:140px;font:14px/1.4 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg);color:var(--ink)}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:0;background:var(--head);color:var(--headink);font-weight:700;cursor:pointer;margin-top:8px;box-shadow:0 2px 6px #3e5a1033}
+#loading{padding:40px 0;color:var(--mute)}
+.tests{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px;font-size:14px}
+.tests button{min-height:44px;border:1px solid var(--line);border-radius:99px;background:var(--bg);padding:0 16px;cursor:pointer;font-weight:700}
+.tests button:hover{border-color:var(--v4f-base)}
+.tests button[aria-pressed=true]{background:var(--v4f-deep);border-color:var(--v4f-deep);color:#fff}
+label.chk{display:flex;gap:8px;align-items:center;min-height:44px;font-size:15px;cursor:pointer}
+label.chk input{width:20px;height:20px}
+#map circle.d{stroke:var(--bg);cursor:pointer}
+#map circle.d.on{stroke:var(--ink)}
+#map .pin{cursor:pointer}#map .pin circle{stroke:var(--ink)}
+#map .pin text{font-weight:800;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-linejoin:round}
+.alist{display:grid;gap:2px;max-height:260px;overflow:auto;margin-top:6px}
+.alist button{all:unset;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:14px;padding:6px;border-radius:6px;cursor:pointer}
+.alist button:hover,.alist button:focus-visible{background:var(--bg);outline:2px solid var(--focus)}
+#report{border-top:1px solid var(--line);scroll-margin-top:130px;background:var(--v4f-ground)}
+.rhead{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.rhead .btn{margin:0}
+.tag{display:inline-block;background:var(--v4f-accent);color:#3b2a00;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:700}
+.facts{display:flex;flex-wrap:wrap;gap:6px}.facts span:not(.tag){background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:2px 10px;font-size:13px}
+.rgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:16px}
+@media(max-width:820px){.rgrid{grid-template-columns:minmax(0,1fr)}}
+.cm{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,8em) 7.5em minmax(0,1fr);gap:8px;align-items:center;width:100%;min-height:40px;padding:0 4px;border-radius:6px;cursor:pointer;font-size:14px}
+.cm:hover,.cm.on{background:var(--panel)}.cm.on{font-weight:700}.cm.dim{opacity:.35}.cm:focus-visible{outline:2px solid var(--focus)}.cm .chip{justify-self:start;font-size:13px}
+.rgrid.one{grid-template-columns:minmax(0,1fr)}.sw2{margin:0 0 6px}.sw2 h4{margin-top:0}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:16px}.rgrid .card{margin-top:0}
+.card h3{margin:0 0 10px}.card h3+*{margin-top:0}.card h4{margin:16px 0 8px;font-size:15px}
+#wheel{width:100%;max-width:340px;display:block;margin:0 auto}
+.pet{cursor:pointer}.pet text{fill:#fff;font-weight:800;font-size:14px;text-anchor:middle;pointer-events:none}
+.pet text.moderate{fill:#3b2a00}.pet .lv{font-weight:500;font-size:12px}
+.pet.dim{opacity:.3}.pet.on path,.pet.on circle{stroke:var(--ink);stroke-width:3}
+.pet:focus-visible{outline:none}.pet:focus-visible path,.pet:focus-visible circle{stroke:var(--focus);stroke-width:3}
+@media(prefers-reduced-motion:no-preference){.pet,.pt,.dv,.it,.lk{transition:opacity .2s}}
+.pick{min-height:44px;text-align:center;font-size:15px}.pick p{margin:6px auto 0;font-size:14px}
+.lnk{all:unset;cursor:pointer;color:var(--focus);font-weight:600;padding:6px}.lnk:focus-visible{outline:2px solid var(--focus)}
+.tug{display:flex;height:22px;border-radius:11px;overflow:hidden;background:var(--line)}.tug i{display:block}
+.tugl{display:flex;justify-content:space-between;font-size:14px;margin:4px 0 14px;color:var(--mute)}.tugl b{font-size:22px;color:var(--ink)}
+.dv{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,8.5em) minmax(0,1fr) minmax(0,1fr);gap:0;align-items:center;width:100%;min-height:36px;cursor:pointer;border-radius:6px;font-size:14px}
+.dv:hover,.dv:focus-visible{background:var(--panel)}.dv:focus-visible{outline:2px solid var(--focus)}
+.dv.on{background:var(--panel);font-weight:700}.dv.dim{opacity:.35}
+.dv .l{display:flex;align-items:center;gap:6px;padding-left:4px}.dv .l i,.adot i,.akey i{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.bl,.br{display:flex;align-items:center;gap:4px;height:16px}.bl{justify-content:flex-end;border-right:2px solid var(--ink)}
+.bl i,.br i{display:block;height:100%}.bl i{background:var(--red);border-radius:4px 0 0 4px}.br i{background:var(--green);border-radius:0 4px 4px 0}
+.dv em{font-style:normal;font-size:13px;color:var(--mute)}
+.dvax{display:grid;grid-template-columns:minmax(0,8.5em) minmax(0,1fr) minmax(0,1fr);font-size:12px;color:var(--mute)}.dvax span:nth-child(2){text-align:end;padding-right:6px}.dvax span:nth-child(3){padding-left:6px}
+#sview{margin:0}
+.mx{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:12px}
+.axh{text-align:center;font-weight:700;font-size:14px;color:var(--mute)}
+.axv{writing-mode:vertical-rl;transform:rotate(180deg);text-align:center;font-weight:700;font-size:14px;color:var(--mute)}
+.quad{border-radius:12px;padding:12px;background:color-mix(in srgb,var(--q) 12%,var(--bg));border:2px solid color-mix(in srgb,var(--q) 45%,transparent)}
+.qh{display:flex;justify-content:space-between;align-items:baseline;color:var(--q);margin-bottom:8px}.qh b{font-size:16px}.qh span{font-size:28px;font-weight:800;line-height:1}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+@media(max-width:560px){.mx{grid-template-columns:minmax(0,1fr)}.mx>.axh,.mx>.axv,.mx>span:first-child{display:none}.quad{padding:10px}}
+.qh{gap:8px}
+.pt{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:4px 10px;border-radius:99px;background:var(--bg);border:1px solid var(--line);font-size:14px;cursor:pointer}
+.pt i{width:9px;height:9px;border-radius:50%;background:var(--c);flex:none}
+.pt:hover{border-color:var(--ink)}.pt:focus-visible{outline:2px solid var(--focus)}.pt.on{background:var(--v4f-deep);color:#fff}.pt.dim{opacity:.3}
+.akey{display:flex;flex-wrap:wrap;gap:4px 8px;margin-top:10px}
+.akey button{all:unset;display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:6px 8px;border-radius:99px;cursor:pointer;color:var(--mute)}
+.akey button.on{background:var(--panel);color:var(--ink);font-weight:700}.akey button:focus-visible{outline:2px solid var(--focus)}
+.det{margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--panel);min-height:48px}.det p{margin:6px 0 0}
+.adot{display:inline-flex;align-items:center;gap:6px}.wrapr{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute);margin-top:6px}.wrapr span{display:inline-flex;align-items:center;gap:6px}
+.cmap{display:block;margin-top:6px}.cmap text{font-size:13px;fill:var(--ink)}
+.lk{fill:none;stroke-width:2;opacity:.55}.lk.dim{opacity:.07}
+.cn{cursor:pointer}.cn rect{fill:var(--panel);stroke:var(--line)}.cn.on rect{stroke:var(--ink);stroke-width:2}.cn .n{font-size:12px;fill:var(--mute)}.cn .v{font-weight:700}
+.cn:focus-visible{outline:none}.cn:focus-visible rect{stroke:var(--focus);stroke-width:3}
+.it{cursor:pointer}.it.dim{opacity:.25}.it.on text{font-weight:800}.it:focus-visible{outline:none}.it:focus-visible text{text-decoration:underline}
+.fig2 b{font-size:34px;line-height:1.1;display:block}.fig2 span{color:var(--mute);font-size:14px}
+.land{display:flex;height:30px;border-radius:8px;overflow:hidden;margin-top:10px}
+.land i{display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;font-weight:700;color:#1a1a1a;white-space:nowrap;overflow:hidden}
+.sp,.prow{display:grid;grid-template-columns:minmax(0,7.5em) minmax(0,1fr) 5.5em;gap:8px;align-items:center;font-size:14px;margin:5px 0}
+.prow{grid-template-columns:minmax(0,10em) minmax(0,1fr) 2.5em}
+.spb{height:14px;background:var(--line);border-radius:4px;overflow:hidden}.spb i{display:block;height:100%;background:var(--head)}
+.sp .spb i{background:var(--v4f-base)}
+.sp .n,.prow .n{text-align:end;color:var(--mute)}.dk{font-size:13px;color:var(--mute);border:1px dashed var(--line);border-radius:4px;padding:0 6px;text-align:center}
+.qlab{margin:10px 0 2px;font-weight:700;font-size:14px}
+.site svg{width:100%;max-width:420px;display:block}
+.cp{fill:var(--panel);stroke:var(--line)}.cl{font-size:12px;fill:var(--mute);text-anchor:middle;font-weight:700}
+.arr{stroke:#e8a317;stroke-width:5;stroke-linecap:round}.cd{fill:var(--ink)}
+.gr{fill:#7fb069;opacity:.8}.post{stroke:var(--mute);stroke-width:2}.pan{fill:#2b4c7e}
+.kv{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.kv span{background:var(--panel);border-radius:8px;padding:4px 10px;font-size:14px}.kv em{display:block;font-style:normal;font-size:12px;color:var(--mute)}
+.share{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin-top:12px}.share i{display:block;height:100%;background:#2b4c7e}
+.herd{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;margin:8px 0;font-size:14px}.herd>b{font-size:24px}
+.mo{display:grid;grid-template-columns:repeat(12,9px);gap:2px}.mo i{height:16px;border-radius:2px;background:var(--line)}.mo i.f{background:#b8860b}
+.prog{height:10px;background:var(--line);border-radius:5px;overflow:hidden}.prog i{display:block;height:100%;background:var(--green)}
+.step{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
+.step input{width:22px;height:22px;margin-top:10px;flex:none;accent-color:var(--green)}
+.step details{flex:1;border:0;padding:0}.step summary{min-height:44px;gap:8px;font-weight:600}.step p{font-size:14px;margin:0 0 6px}
+.step.ok summary{text-decoration:line-through;color:var(--mute)}
+@media(prefers-reduced-motion:no-preference){#map path.c{transition:fill .25s}}
+.lower-band{background:#fff;border-top:1px solid var(--line)}
+.v4f-footer{padding:24px max(4vw,16px);border-top:1px solid var(--line);background:#fff;font-size:13px;color:var(--v4f-muted)}
+.v4f-footer .funding{display:flex;align-items:center;gap:16px}
+.v4f-footer .funding img{height:48px;width:auto;flex:none}
+.v4f-footer .funding span{max-width:none}
+.v4f-footer .copyright{margin-top:14px}
+</style>
+</head>
+<body>
+<header class="topbar"><div class="wrap">
+  <img src="assets/Value4Farm_logo.svg" alt="Value4Farm"><span class="prod">Map</span>
+</div></header>
+<section class="band hero"><div class="wrap">
+  <span class="kicker">Audit results across Europe</span>
+  <h1>Value4Farm Map</h1>
+  <p id="finding">Loading audit records…</p>
+  <div class="figs" id="figs"></div>
+  <p class="note">Only data from the provided documents: the 500 dummy audits from the data document (results only), its one full example audit from the Netherlands, and the 3 test audits from the test parameters document. Every dot is one audit, placed at a random spot inside its country, because records hold no farm location. Only levels are shown, never scores.</p>
+</div></section>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+  <div class="controls">
+    <div><div class="note">Technology</div>
+      <div class="seg" id="tech" role="group" aria-label="Technology">
+        <button data-v="all" aria-pressed="true">All</button><button data-v="agrivoltaics" aria-pressed="false">Solar</button><button data-v="biogas" aria-pressed="false">Biogas</button><button data-v="both" aria-pressed="false">Both</button>
+      </div></div>
+    <label class="c">Result area<select id="area">
+      <option value="overall">Overall</option><option value="technical">Technical</option><option value="economic">Economic</option><option value="social">Social</option><option value="environmental">Environmental</option><option value="agronomic">Agronomic</option></select></label>
+    <label class="c">Farm type<select id="ftype"><option value="">All types</option><option value="arable">Crops</option><option value="livestock">Livestock</option><option value="mixed">Mixed</option></select></label>
+    <label class="c">Farm size<select id="size"><option value="">All sizes</option></select></label>
+    <label class="c">Colour countries by<select id="mode"><option value="lean">Level of potential</option><option value="count">Number of audits</option></select></label>
+    <label class="chk"><input type="checkbox" id="dots" checked> Show each audit as a dot</label>
+  </div>
+  <div class="tests" id="tests"><b>Full audits:</b></div>
+
+  <div id="loading">Loading map and records…</div>
+  <div class="main" id="app" hidden>
+    <div class="mapcol">
+      <div class="mapbox" id="mapbox">
+        <svg id="map" role="img" aria-label="Map of Europe with audit results"></svg>
+        <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zreset" aria-label="Reset map view">⟲</button></div>
+        <div id="tip"></div>
+      </div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <aside id="panel" aria-live="polite"></aside>
+  </div>
+</div></div>
+
+<section class="band" id="report" hidden><div class="wrap" id="rep"></div></section>
+
+<section class="band lower-band"><div class="wrap lower">
+  <div>
+    <h2>Where each area holds farms back</h2>
+    <p class="note">Countries with the most audits under the current filters. Each cell is coloured by the level mix for that area; the outlined cell is the country's weakest area.</p>
+    <div class="scroll"><table id="heat"></table></div>
+  </div>
+  <div>
+    <h2>Audits per month</h2>
+    <p class="note">Overall level of each audit in 2026, under the current filters.</p>
+    <div class="months" id="months"></div><div class="mlab" id="mlab"></div>
+    <h3>All countries</h3>
+    <p class="note">Bar length shows how many audits a country has; the colours show the mix of levels.</p>
+    <input type="search" id="q" placeholder="Find a country" aria-label="Find a country">
+    <div class="list" id="list"></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <details>
+    <summary>Load your own audit records</summary>
+    <p class="note">Paste a JSON array of records in the format from the data document (id, date, country_code, country, technology, farm_type, farm_size_band, levels…). Region is optional. The map redraws with your records only; reload the page to go back to the dummy data.</p>
+    <textarea id="paste" spellcheck="false" aria-label="Records JSON"></textarea>
+    <button class="btn" id="load">Show these records</button> <span class="note" id="pmsg"></span>
+  </details>
+</div></section>
+
+<footer class="v4f-footer"><div class="wrap">
+  <div class="funding">
+    <img src="assets/eu-emblem.png" alt="Funded by the European Union">
+    <span>Part of the Value4Farm Decision Support Framework. This project has received funding from the European Union's Horizon Europe Research and Innovation programme under Grant Agreement No. 101116076 (VALUE4FARM).</span>
+  </div>
+  <div class="copyright">&copy; Otermans Institute 2026</div>
+</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script>
+{
+const LV=['challenging','moderate','strong'];
+const AREAS=['overall','technical','economic','social','environmental','agronomic'];
+const BANDS=['under 5 ha','5-20 ha','20-50 ha','50-100 ha','100-250 ha','250 ha and over'];
+const TECH={agrivoltaics:'Solar (agrivoltaics)',biogas:'Biogas',both:'Solar and biogas'};
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// ISO alpha-2 → ISO numeric (ids in the map shapes)
+const NUM={AT:40,BE:56,BG:100,HR:191,CZ:203,DK:208,EE:233,FI:246,FR:250,DE:276,GR:300,HU:348,IS:352,IE:372,IT:380,LV:428,LT:440,LU:442,NL:528,NO:578,PL:616,PT:620,RO:642,SK:703,SI:705,ES:724,SE:752,CH:756,GB:826};
+const NUM_SET=new Set(Object.values(NUM));
+
+const S={tech:'all',area:'overall',ftype:'',size:'',mode:'lean',sel:null,q:'',dots:true,audit:null};
+let ALL=[],byNum=new Map(),geo,feats,proj,path,g,zoom,svg,DET=null;
+const LVC={challenging:'--red',moderate:'--amber',strong:'--green'};
+const SW=[['strengths','Strengths','s'],['weaknesses','Weaknesses','w'],['opportunities','Opportunities','o'],['threats','Threats','t']];
+const FTL={arable:'crops',livestock:'livestock',mixed:'mixed'},ftl=k=>FTL[k]||k;
+const fmt=n=>Number(n).toLocaleString('en-GB');
+const dstr=d=>new Date(d+'T00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+
+const probe=document.createElement('i');probe.hidden=true;document.body.append(probe);
+const css=v=>{probe.style.color=`var(${v})`;return getComputedStyle(probe).color};
+// most audits are amber, so a small lean towards red or green is stretched to show clearly
+const leanColor=t=>d3.interpolateRgbBasis([css('--red'),css('--amber'),css('--green')])(Math.max(0,Math.min(1,.5+(t-.5)*3)));
+
+function tally(rs,area){const t={challenging:0,moderate:0,strong:0,n:rs.length};for(const r of rs){const l=r.levels?.[area];if(l in t)t[l]++}return t}
+const lean=t=>t.n?(t.strong-t.challenging)/t.n:0;
+const verdict=t=>t.n?LV.reduce((a,b)=>t[b]>t[a]?b:a,'moderate'):null;
+// max given: bar length = audits / max (so bigger counts get longer bars); colours inside = level mix
+function bar(t,max){const segs=LV.map(l=>t[l]?`<i class="${l}" style="width:${t[l]/t.n*100}%"></i>`:'').join('');
+  return `<div class="bar" title="${t.n} audits: ${t.strong} strong, ${t.moderate} moderate, ${t.challenging} challenging">${max?`<span class="fill" style="width:${Math.max(3,t.n/max*100)}%">${segs}</span>`:segs}</div>`}
+function weakest(rs){let w=null,best=-1e9;for(const a of AREAS.slice(1)){const t=tally(rs,a);const s=(t.challenging-t.strong)/(t.n||1);if(s>best){best=s;w=a}}return w}
+
+function filtered(opts={}){return ALL.filter(r=>(opts.anyTech||S.tech==='all'||r.technology===S.tech)&&(!S.ftype||r.farm_type===S.ftype)&&(!S.size||r.farm_size_band===S.size))}
+function group(rs){const m=new Map();for(const r of rs){if(!m.has(r.country_code))m.set(r.country_code,[]);m.get(r.country_code).push(r)}return m}
+
+function header(){
+  const rs=ALL,t=tally(rs,'overall'),cs=new Set(rs.map(r=>r.country_code));
+  const g=group(rs);let top=null,tv=-9;for(const[c,x]of g){if(x.length<8)continue;const l=lean(tally(x,'overall'));if(l>tv){tv=l;top=x[0].country}}
+  const wk=weakest(rs);
+  document.getElementById('finding').textContent=`Most farms land in the amber middle: ${t.moderate.toLocaleString()} of ${t.n.toLocaleString()} audits show moderate overall potential. ${top?top+' leans most towards strong results, and ':''}${cap(wk)} is the area holding farms back most often.`;
+  document.getElementById('figs').innerHTML=[[t.n,'audits'],[cs.size,'countries'],[t.strong,'strong overall','g'],[t.moderate,'moderate overall','a'],[t.challenging,'challenging overall','r']].map(([v,l,c])=>`<div class="fig ${c||''}"><b>${v.toLocaleString()}</b><span>${l}</span></div>`).join('');
+}
+
+function drawMap(){
+  const box=document.getElementById('mapbox'),w=box.clientWidth,h=box.clientHeight;
+  svg=d3.select('#map').attr('viewBox',`0 0 ${w} ${h}`);
+  proj=d3.geoAzimuthalEqualArea().rotate([-10,-52]).fitExtent([[10,10],[w-10,h-10]],{type:'FeatureCollection',features:feats.filter(f=>NUM_SET.has(+f.id))});
+  path=d3.geoPath(proj);
+  svg.selectAll('*').remove();
+  g=svg.append('g');
+  g.selectAll('path').data(feats).join('path').attr('class','c').attr('d',path)
+   .attr('tabindex',d=>byNum.has(+d.id)?0:null)
+   .on('mousemove',tip).on('mouseleave',()=>document.getElementById('tip').style.display='none')
+   .on('click',(e,d)=>pick(d)).on('keydown',(e,d)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(d)}});
+  g.append('g').attr('class','dots');g.append('g').attr('class','pins');
+  zoom=d3.zoom().scaleExtent([1,10]).translateExtent([[-w*.1,-h*.1],[w*1.1,h*1.1]]).on('zoom',e=>{g.attr('transform',e.transform);g.selectAll('path').attr('stroke-width',.6/e.transform.k);sizeMarks(e.transform.k)});
+  svg.call(zoom);
+  paint();
+}
+
+// --- audit dots: a stable made-up spot inside the country's main landmass, seeded by the audit id
+const featBy=new Map(),LL=new Map(),mainPoly=new Map();
+function rng(s){let h=1779033703;for(const c of s)h=Math.imul(h^c.charCodeAt(0),3432918353),h=h<<13|h>>>19;return()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}}
+function poly(num){
+  if(mainPoly.has(num))return mainPoly.get(num);
+  const f=featBy.get(num);let p=null;
+  if(f){p=f.geometry.type==='Polygon'?f.geometry:f.geometry.coordinates.map(c=>({type:'Polygon',coordinates:c})).reduce((a,b)=>d3.geoArea(b)>d3.geoArea(a)?b:a)}
+  mainPoly.set(num,p);return p;
+}
+function lonlat(r){
+  if(LL.has(r.id))return LL.get(r.id);
+  const p=poly(NUM[r.country_code]);let ll=null;
+  if(p){const[[x0,y0],[x1r,y1]]=d3.geoBounds(p),x1=x1r<x0?x1r+360:x1r,rnd=rng(r.id);
+    for(let i=0;i<300&&!ll;i++){const lon=((x0+rnd()*(x1-x0)+540)%360)-180,lat=y0+rnd()*(y1-y0);if(d3.geoContains(p,[lon,lat]))ll=[lon,lat]}
+    ll=ll||d3.geoCentroid(p)}
+  LL.set(r.id,ll);return ll;
+}
+const lvl=r=>r.levels?.[S.area]||r.levels?.overall;
+function dots(rs){
+  if(!g)return;
+  const xy=r=>{const ll=lonlat(r);return ll?proj(ll):[-99,-99]};
+  g.select('g.dots').selectAll('circle').data(S.dots?rs.filter(r=>!r.featured):[],r=>r.id).join('circle').attr('class','d')
+   .each(function(r){const[x,y]=xy(r);this.setAttribute('cx',x);this.setAttribute('cy',y)})
+   .attr('fill',r=>css(LVC[lvl(r)]||'--amber')).classed('on',r=>r.id===S.audit)
+   .on('mousemove',(e,r)=>tipAudit(e,r)).on('mouseleave',()=>document.getElementById('tip').style.display='none')
+   .on('click',(e,r)=>{e.stopPropagation();openAudit(r.id)});
+  const tests=ALL.filter(r=>r.featured);
+  g.select('g.pins').selectAll('g.pin').data(tests,r=>r.id).join(en=>{const p=en.append('g').attr('class','pin').attr('tabindex',0).attr('role','button');p.append('circle');p.append('text');return p})
+   .attr('aria-label',r=>`${r.featured==='example'?'Example':'Test'} audit, ${r.country}`)
+   .each(function(r){const[x,y]=xy(r);this.dataset.x=x;this.dataset.y=y})
+   .on('mousemove',(e,r)=>tipAudit(e,r)).on('mouseleave',()=>document.getElementById('tip').style.display='none')
+   .on('click',(e,r)=>{e.stopPropagation();openAudit(r.id)}).on('keydown',(e,r)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openAudit(r.id)}})
+   .call(p=>{p.select('circle').attr('fill',r=>css(LVC[lvl(r)]));p.select('text').text(r=>(r.featured==='example'?'Example: ':'Test: ')+r.country)});
+  sizeMarks(d3.zoomTransform(svg.node()).k);
+}
+function sizeMarks(k){
+  const sw=document.getElementById('mapbox').clientWidth<600?.7:1;
+  g.select('g.dots').selectAll('circle').attr('r',r=>(r.id===S.audit?5:2.6)*sw/Math.sqrt(k)).attr('stroke-width',(.5/k)+'');
+  g.select('g.pins').selectAll('g.pin').attr('transform',function(){return `translate(${this.dataset.x},${this.dataset.y}) scale(${1/k})`})
+   .call(p=>{p.select('circle').attr('r',r=>r.id===S.audit?10:8).attr('stroke-width',3);p.select('text').attr('x',12).attr('y',5).attr('font-size',14).attr('stroke-width',4)});
+}
+function tipAudit(e,r){
+  const el=document.getElementById('tip');
+  el.innerHTML=`<b>${r.featured?(r.featured==='example'?'Example':'Test')+' audit · ':''}${esc(r.country)}</b><br>${r.date?esc(dstr(r.date))+' · ':''}${esc(TECH[r.technology]||r.technology)}<br>${cap(S.area)}: <span class="chip ${esc(lvl(r))}">${esc(cap(lvl(r)))}</span><div class="note">Click for its report</div>`;
+  const b=document.getElementById('mapbox').getBoundingClientRect();
+  let x=e.clientX-b.left+14,y=e.clientY-b.top+14;if(x>b.width-250)x-=260;if(y>b.height-110)y-=120;
+  Object.assign(el.style,{display:'block',left:x+'px',top:y+'px'});
+}
+
+// --- one audit's report: the farmer's answers, the six results, SWOT and recommendations
+function openAudit(id){
+  S.audit=id;const r=ALL.find(x=>x.id===id);if(!r)return;
+  if(S.sel!==r.country_code){S.sel=r.country_code}
+  for(const b of document.querySelectorAll('#tests button'))b.setAttribute('aria-pressed',b.dataset.id===id);
+  paint();panel();report();
+  document.getElementById('report').scrollIntoView({behavior:'smooth',block:'start'});
+}
+// ---- visual audit report ----
+const AC={technical:'#5b6cff',economic:'#8b5cf6',social:'#d9468f',environmental:'#14a38b',agronomic:'#b8860b',overall:'#7a8a80'};
+const QD=[{n:'Strengths',c:'var(--green)',h:1,f:1},{n:'Weaknesses',c:'var(--red)',h:0,f:1},{n:'Opportunities',c:'#2f7dd1',h:1,f:0},{n:'Threats',c:'#c2620c',h:0,f:0}];
+let RS={id:null};
+const ph=i=>DET.phrases[i];
+function cause(k,a,r){
+  const ag=a.agrivoltaics||{},b=a.biogas||{},e=a.resources?.electricity,hd=b.livestock||[];
+  return ({continuity:['Succession',a.continuity],ownership:['Land tenure',a.ownership],
+    electricity:['Power use',e?fmt(e[0])+' kWh a year':"Don't know"],slope:['Slope',ag.slopeDirection],terrain:['Terrain',ag.terrain],
+    panels:['Existing panels',ag.hasPanels],machinery:['Machinery',`${ag.maxWidth} m wide, ${ag.maxHeight} m high`],crop:['Main crop',ag.currentCrops],
+    landSpace:['Land for panels',ag.landSpace+' ha'],manure:['Manure',[...new Set(hd.map(h=>h.manure.split(' (')[0].split(',')[0]))].join(', ')],
+    housing:['Housing',Math.max(0,...hd.map(h=>h.monthsInside))+' months inside'],herd:['Herd',hd.map(h=>fmt(h.count)+' '+h.type.toLowerCase()).join(', ')||'None'],
+    residues:['Crop residues',fmt((b.crops||[]).reduce((s,c)=>s+c[1],0))+' t a year'],heat:['Heat use',fmt(b.heat||0)+' kWh'],gasGrid:['Gas grid nearby',b.gasGrid],
+    result:['Audit result',cap(r.levels.overall)],solar:['Plan','Solar panels'],biogas:['Plan','Biogas digester'],country:['Country',r.country],market:['Outside the farm','Market and weather']})[k]||[k,''];
+}
+function report(){
+  const sec=document.getElementById('report'),el=document.getElementById('rep');
+  const r=ALL.find(x=>x.id===S.audit);if(!r){sec.hidden=true;return}
+  sec.hidden=false;
+  if(RS.id!==r.id)RS={id:r.id,area:null,view:'matrix',pt:null,cause:null,more:false,done:new Set()};
+  const d=DET?.audits?.[r.id]||{},hasS=!!d.s,hasA=!!d.answers,hasR=!!d.r;
+  const kind={example:'Example audit',test:'Test audit'}[r.featured];
+  const src={example:'From example_input.json and example_output.json in the data document. Short labels, result areas and links to answers are added for display; open a point to read the original sentence.',
+    test:'Answers and expected colours from the test parameters document. That document gives no SWOT, recommendations, date or settings version.'}[r.featured]
+    ||'Dummy record from the data document. It holds results only: no farmer answers, SWOT or recommendations.';
+  const facts=[TECH[r.technology]||r.technology,ftl(r.farm_type)+' farm',r.farm_size_band,r.livestock?.length?r.livestock.join(', '):null,r.date?dstr(r.date):null,r.settings_version].filter(Boolean);
+  el.innerHTML=`<div class="rhead"><div><h2>${esc(r.title||r.country+' audit')}</h2>
+    <div class="facts">${facts.map(x=>`<span>${esc(x)}</span>`).join('')}${kind?`<span class="tag">${kind}</span>`:''}</div></div>
+    <button class="btn" id="closeRep">Close</button></div>
+   <div class="rgrid">
+     <div class="card"><h3>Results</h3><svg id="wheel" viewBox="0 0 320 320" role="group" aria-label="Results wheel"></svg><div id="wsel" class="pick"></div></div>
+     <div class="card"><h3>Against other audits in ${esc(r.country)}</h3><div id="cmp"></div></div>
+   </div>`+
+   (hasS?`<div class="card"><div class="rhead"><h3>SWOT analysis</h3><div class="seg" id="sview"><button data-v="matrix">Matrix</button><button data-v="cause">What caused it</button></div></div>
+     <div class="rgrid sw2"><div><h4>Helpful or harmful?</h4><div id="tug"></div></div><div><h4>Points per result area</h4><div id="dvg"></div></div></div>
+     <div id="sbody"></div><div id="det" class="det" aria-live="polite"></div></div>`:'')+
+   (hasA||hasR?`<div class="rgrid${hasA&&hasR?'':' one'}">${hasA?'<div class="card"><h3>The farm at a glance</h3><div id="farm"></div></div>':''}${hasR?'<div class="card"><h3>Next steps</h3><div id="steps"></div></div>':''}</div>`:'')+
+   `<p class="note">${src}</p>`;
+  document.getElementById('closeRep').onclick=()=>{S.audit=null;for(const b of document.querySelectorAll('#tests button'))b.setAttribute('aria-pressed',false);report();paint();document.getElementById('mapbox').scrollIntoView({behavior:'smooth',block:'start'})};
+  const pts=hasS?d.s.flatMap((arr,q)=>arr.map(p=>({...ph(p),q}))):[];
+  const ctx={r,d,pts,a:d.answers,hasS};
+  drawFocus(ctx);if(hasA)drawFarm(ctx);if(hasR)drawSteps(ctx);
+  el.onclick=e=>{
+    const t=e.target.closest('[data-area],[data-pt],[data-cause],[data-v],[data-more]');if(!t||!el.contains(t))return;
+    if(t.dataset.area){RS.area=RS.area===t.dataset.area?null:t.dataset.area;RS.more=false;RS.pt=null}
+    else if(t.dataset.pt){RS.pt=RS.pt===+t.dataset.pt?null:+t.dataset.pt;RS.cause=null}
+    else if(t.dataset.cause){RS.cause=RS.cause===t.dataset.cause?null:t.dataset.cause;RS.pt=null}
+    else if(t.dataset.v){RS.view=t.dataset.v}
+    else if(t.dataset.more){RS.more=!RS.more}
+    drawFocus(ctx);
+  };
+  el.onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('g[data-area],g[data-pt],g[data-cause]')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}};
+}
+function drawFocus(x){wheel(x);cmp(x);if(x.hasS){tug(x);dvg(x);swot(x);det(x)}}
+// this audit's level in each area, beside the level mix of every other audit in the same country
+function cmp({r}){
+  const others=ALL.filter(x=>x.country_code===r.country_code&&x.id!==r.id);
+  document.getElementById('cmp').innerHTML=`<p class="note">${others.length} other audit${others.length===1?'':'s'} in ${esc(r.country)}. The chip is this audit; the bar is the others.</p>`+
+   AREAS.map(a=>{const t=tally(others,a);return `<button class="cm${RS.area===a?' on':''}${RS.area&&RS.area!==a?' dim':''}" data-area="${a}"><span>${cap(a)}</span><span class="chip ${esc(r.levels[a])}">${esc(cap(r.levels[a]))}</span>${t.n?bar(t):'<span class="note">none</span>'}</button>`}).join('');
+}
+function wheel({r,d}){
+  const c=160,arc=d3.arc().innerRadius(66).outerRadius(154).padAngle(.035).cornerRadius(8),A=AREAS.slice(1),st=2*Math.PI/5;
+  const cls=a=>`pet${RS.area===a?' on':''}${RS.area&&RS.area!==a?' dim':''}`;
+  document.getElementById('wheel').innerHTML=A.map((a,i)=>{const o={startAngle:i*st-st/2,endAngle:(i+1)*st-st/2},l=r.levels[a],[x,y]=arc.centroid(o);
+    return `<g class="${cls(a)}" data-area="${a}" tabindex="0" role="button" aria-label="${cap(a)}: ${l}"><path d="${arc(o)}" transform="translate(${c},${c})" fill="var(${LVC[l]})"/><text x="${c+x}" y="${c+y-2}" class="${l}">${cap(a)}</text><text x="${c+x}" y="${c+y+15}" class="lv ${l}">${cap(l)}</text></g>`}).join('')+
+   `<g class="${cls('overall')}" data-area="overall" tabindex="0" role="button" aria-label="Overall: ${r.levels.overall}"><circle cx="${c}" cy="${c}" r="58" fill="var(${LVC[r.levels.overall]})"/><text x="${c}" y="${c-2}" class="${r.levels.overall}">Overall</text><text x="${c}" y="${c+16}" class="lv ${r.levels.overall}">${cap(r.levels.overall)}</text></g>`;
+  const a=RS.area,w=document.getElementById('wsel');
+  if(!a){w.innerHTML='<span class="note">Tap a part of the wheel.</span>';return}
+  if(!d.x){w.innerHTML=`<b>${cap(a)}</b> <span class="chip ${esc(r.levels[a])}">${esc(cap(r.levels[a]))}</span>`;return}
+  const p=ph(d.x[a]);
+  w.innerHTML=`<b>${cap(a)}</b> <span class="chip ${esc(r.levels[a])}">${esc(p.s)}</span> <button class="lnk" data-more="1">${RS.more?'Less':'Why?'}</button>${RS.more?`<p>${esc(p.t)}</p>`:''}`;
+}
+const inArea=p=>!RS.area||RS.area==='overall'||p.a===RS.area;
+function tug({pts}){
+  const ps=pts.filter(inArea),h=ps.filter(p=>QD[p.q].h).length,n=ps.length||1;
+  document.getElementById('tug').innerHTML=`<div class="tug"><i style="width:${h/n*100}%;background:var(--green)"></i><i style="width:${(n-h)/n*100}%;background:var(--red)"></i></div>
+   <div class="tugl"><span><b>${h}</b> helpful</span><span>${RS.area&&RS.area!=='overall'?cap(RS.area):'All areas'}</span><span><b>${ps.length-h}</b> harmful</span></div>`;
+}
+function dvg({pts}){
+  const A=AREAS.slice(1),c=A.map(a=>{const p=pts.filter(x=>x.a===a);return{a,h:p.filter(x=>QD[x.q].h).length,b:p.filter(x=>!QD[x.q].h).length}}),m=Math.max(1,...c.flatMap(x=>[x.h,x.b]));
+  document.getElementById('dvg').innerHTML=c.map(({a,h,b})=>`<button class="dv${RS.area===a?' on':''}${RS.area&&RS.area!=='overall'&&RS.area!==a?' dim':''}" data-area="${a}"><span class="l"><i style="background:${AC[a]}"></i>${cap(a)}</span>
+    <span class="bl">${b?`<em>${b}</em><i style="width:${b/m*100}%"></i>`:''}</span><span class="br">${h?`<i style="width:${h/m*100}%"></i><em>${h}</em>`:''}</span></button>`).join('')+
+   '<div class="dvax"><span></span><span>harmful</span><span>helpful</span></div>';
+}
+function swot(x){
+  for(const b of document.querySelectorAll('#sview button'))b.setAttribute('aria-pressed',b.dataset.v===RS.view);
+  const el=document.getElementById('sbody');
+  if(RS.view==='cause')return causeMap(x,el);
+  const chips=q=>x.pts.map((p,i)=>[p,i]).filter(([p])=>p.q===q).map(([p,i])=>`<button class="pt${RS.pt===i?' on':''}${inArea(p)?'':' dim'}" data-pt="${i}" style="--c:${AC[p.a]}"><i></i>${esc(p.s)}</button>`).join('')||'<span class="note">None</span>';
+  const quad=q=>{const n=x.pts.filter(p=>p.q===q&&inArea(p)).length;return `<div class="quad" style="--q:${QD[q].c}"><div class="qh"><b>${QD[q].n}</b><span>${n}</span></div><div class="chips">${chips(q)}</div></div>`};
+  el.innerHTML=`<div class="mx"><span></span><span class="axh">Helpful</span><span class="axh">Harmful</span>
+    <span class="axv">On the farm</span>${quad(0)}${quad(1)}<span class="axv">Outside the farm</span>${quad(2)}${quad(3)}</div>
+    <div class="akey">${AREAS.slice(1).map(a=>`<button data-area="${a}" class="${RS.area===a?'on':''}"><i style="background:${AC[a]}"></i>${cap(a)}</button>`).join('')}</div>`;
+}
+function causeMap({pts,a,r},el){
+  const W=Math.max(320,el.clientWidth||600),items=pts.map((p,i)=>({...p,i})).sort((m,n)=>m.q-n.q);
+  const keys=[...new Set(items.map(p=>p.d))],rowI=28,rowC=46,H=Math.max(items.length*rowI,keys.length*rowC)+12;
+  const Lw=Math.min(210,W*.4),Rx=W-Math.min(210,W*.42),yi=k=>6+(k+.5)*(H-12)/items.length,yc=j=>6+(j+.5)*(H-12)/keys.length;
+  const act=p=>(RS.cause?p.d===RS.cause:RS.pt!=null?p.i===RS.pt:inArea(p));
+  const links=items.map((p,k)=>{const j=keys.indexOf(p.d),y0=yc(j),y1=yi(k),mx=(Lw+Rx)/2;
+    return `<path d="M${Lw},${y0}C${mx},${y0} ${mx},${y1} ${Rx-10},${y1}" stroke="${QD[p.q].c}" class="lk${act(p)?'':' dim'}"/>`}).join('');
+  const L=keys.map((k,j)=>{const[n,v]=cause(k,a,r),on=RS.cause===k||(RS.pt!=null&&pts[RS.pt].d===k);
+    return `<g class="cn${on?' on':''}" data-cause="${k}" tabindex="0" role="button"><rect x="0" y="${yc(j)-19}" width="${Lw}" height="38" rx="8"/><text x="10" y="${yc(j)-4}" class="n">${esc(n)}</text><text x="10" y="${yc(j)+12}" class="v">${esc(String(v).slice(0,Math.floor(Lw/7.2)))}</text></g>`}).join('');
+  const R=items.map((p,k)=>`<g class="it${act(p)?'':' dim'}${RS.pt===p.i?' on':''}" data-pt="${p.i}" tabindex="0" role="button"><circle cx="${Rx-4}" cy="${yi(k)}" r="6" fill="${QD[p.q].c}"/><text x="${Rx+8}" y="${yi(k)+5}">${esc(p.s)}</text></g>`).join('');
+  el.innerHTML=`<p class="note">Left: the farmer's answers. Right: the SWOT points they led to, coloured green for strengths, red for weaknesses, blue for opportunities and orange for threats. Tap either side.</p><div class="scroll"><svg class="cmap" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${links}${L}${R}</svg></div>`;
+}
+function det({pts,a,r}){
+  const el=document.getElementById('det');
+  if(RS.pt==null){el.innerHTML=`<span class="note">Tap a point to read it in full.</span>`;return}
+  const p=pts[RS.pt],[n,v]=cause(p.d,a,r);
+  el.innerHTML=`<div><b style="color:${QD[p.q].c}">${QD[p.q].n}</b> · <span class="adot"><i style="background:${AC[p.a]}"></i>${cap(p.a)}</span></div><p><b>${esc(p.s)}.</b> ${esc(p.t)}</p><p class="note">Because of the answer: ${esc(n)}, ${esc(v)}</p>`;
+}
+function drawFarm({a}){
+  const t=+a.totalSize||0,used=(a.arable||0)+(a.grassland||0)+(a.perennial||0)+(a.greenhouses||0);
+  const land=[['Arable',a.arable,'#d9b44a'],['Grassland',a.grassland,'#6dbb5a'],['Perennial',a.perennial,'#2f7d4f'],['Greenhouses',a.greenhouses,'#9ad1e6'],['Other',Math.max(0,t-used),'#bdb6a8']].filter(x=>x[1]>0.01);
+  const res=[['Electricity',a.resources.electricity],['Water',a.resources.water],['Gas',a.resources.gas],['Fertiliser',a.resources.fertilizer]],mc=Math.max(1,...res.map(([,v])=>v?v[2]:0));
+  let h=`<div class="fig2"><b>${fmt(t)} ha</b><span>${esc(a.activities.join(' + '))} · ${esc(a.ownership)}</span></div>
+   <div class="land">${land.map(([n,v,c])=>`<i style="width:${v/t*100}%;background:${c}" title="${n} ${fmt(v)} ha">${v/t>.16?n:''}</i>`).join('')}</div>
+   <div class="adot wrapr">${land.map(([n,v,c])=>`<span><i style="background:${c}"></i>${n} ${fmt(v)} ha</span>`).join('')}</div>
+   <h4>Yearly spend (${esc(a.currency)})</h4>${res.map(([n,v])=>`<div class="sp"><span>${n}</span>${v?`<span class="spb"><i style="width:${v[2]/mc*100}%"></i></span><span class="n">${fmt(v[2])}</span>`:`<span class="dk">Don't know</span><span></span>`}</div>`).join('')}`;
+  if(a.agrivoltaics){const g=a.agrivoltaics;h+=`<h4>Solar site</h4><div class="site"><svg viewBox="0 0 300 120" aria-label="Slope ${esc(g.slopeDirection)}, terrain ${esc(g.terrain)}">${compass(g.slopeDirection)}${terrain(g.terrain)}</svg></div>
+    <div class="kv">${[['Panels on',`${fmt(g.landSpace)} ha`],['Terrain',g.terrain],['Facing',g.slopeDirection],['Crop',g.currentCrops],['Machinery',`${g.maxWidth} × ${g.maxHeight} m`],['Panels now',g.hasPanels]].map(([k,v])=>`<span><em>${k}</em>${esc(v)}</span>`).join('')}</div>
+    <div class="share"><i style="width:${Math.min(100,g.landSpace/(a.arable||t)*100)}%"></i></div><p class="note">${fmt(g.landSpace)} of ${fmt(a.arable||t)} ha ${a.arable?'arable land':'farm'} for panels</p>`}
+  if(a.biogas){const b=a.biogas,mt=Math.max(1,...b.crops.map(c=>c[1]));
+    h+=`<h4>Biogas feed</h4>${b.livestock.map(l=>`<div class="herd"><b>${fmt(l.count)}</b><span>${esc(l.type)}${l.subtype?' · '+esc(l.subtype):''}<br><span class="note">${esc(l.manure)}</span></span><span class="mo" title="${l.monthsInside} of 12 months inside">${Array.from({length:12},(_,i)=>`<i class="${i<l.monthsInside?'f':''}"></i>`).join('')}</span></div>`).join('')||'<p class="note">No livestock</p>'}
+     ${b.crops.map(([c,tn])=>`<div class="sp"><span>${esc(c)}</span><span class="spb"><i style="width:${tn/mt*100}%;background:#d9b44a"></i></span><span class="n">${fmt(tn)} t</span></div>`).join('')}
+     <div class="kv"><span><em>Heat use</em>${fmt(b.heat)} kWh</span><span><em>Gas grid</em>${esc(b.gasGrid)}</span>${b.collaboration!=null?`<span><em>Collaboration</em>${esc(b.collaboration)} of 5</span>`:''}</div>`}
+  document.getElementById('farm').innerHTML=h;
+}
+function compass(dir){
+  const c=[52,60],ar=(a)=>`<path d="M${c[0]},${c[1]} l${30*Math.sin(a)},${-30*Math.cos(a)}" class="arr"/>`;
+  const A={'South-facing':[Math.PI],'North-facing':[0],'East-West':[Math.PI/2,-Math.PI/2],'Multiple':[0,Math.PI/2,Math.PI,-Math.PI/2]}[dir]||[];
+  return `<circle cx="${c[0]}" cy="${c[1]}" r="44" class="cp"/>${[['N',0,-36],['S',0,44],['E',40,4],['W',-40,4]].map(([l,dx,dy])=>`<text x="${c[0]+dx}" y="${c[1]+dy}" class="cl">${l}</text>`).join('')}${A.map(ar).join('')}<circle cx="${c[0]}" cy="${c[1]}" r="4" class="cd"/>`;
+}
+function terrain(t){
+  const amp={'Flat':0,'Gently Sloping':8,'Hilly':20}[t]??0,y=x=>80-amp*Math.sin((x-120)/180*Math.PI*1.6)+(amp?amp*.3:0);
+  const ground=d3.range(120,301,6).map((x,i)=>`${i?'L':'M'}${x},${y(x).toFixed(1)}`).join('');
+  const panels=[150,190,230,270].map(x=>{const gy=y(x);return `<line x1="${x}" y1="${gy}" x2="${x}" y2="${gy-16}" class="post"/><rect x="${x-12}" y="${gy-22}" width="24" height="5" rx="1" class="pan" transform="rotate(-18 ${x} ${gy-19})"/>`}).join('');
+  return `<path d="${ground}L300,120L120,120Z" class="gr"/>${panels}`;
+}
+function drawSteps({d}){
+  const el=document.getElementById('steps'),n=d.r.length;
+  el.innerHTML=`<div class="prog"><i style="width:${RS.done.size/n*100}%"></i></div><p class="note">${RS.done.size} of ${n} done</p>`+
+   d.r.map((i,k)=>{const p=ph(i);return `<div class="step${RS.done.has(k)?' ok':''}"><input type="checkbox" id="st${k}" ${RS.done.has(k)?'checked':''} aria-label="${esc(p.s)} done"><details><summary><span class="adot"><i style="background:${AC[p.a]||AC.overall}"></i></span>${esc(p.s)}</summary><p>${esc(p.t)}</p></details></div>`}).join('');
+  el.onchange=e=>{const k=+e.target.id.slice(2);RS.done.has(k)?RS.done.delete(k):RS.done.add(k);drawSteps({d})};
+}
+const rsz=new ResizeObserver(()=>{if(RS.view==='cause'&&S.audit&&DET&&!document.getElementById('report').hidden){const r=ALL.find(x=>x.id===S.audit),d=DET.audits[S.audit];if(r&&d&&d.s)swot({r,d,a:d.answers,pts:d.s.flatMap((arr,q)=>arr.map(p=>({...ph(p),q})))})}});
+rsz.observe(document.getElementById('report'));
+function topSwot(rs,i,n){if(!DET)return[];const m=new Map();for(const r of rs){const d=DET.audits[r.id];if(d)for(const p of d.s[i])m.set(p,(m.get(p)||0)+1)}return[...m].sort((a,b)=>b[1]-a[1]).slice(0,n)}
+function pick(d){const rs=byNum.get(+d.id);if(!rs)return;S.sel=rs[0].country_code;document.getElementById('panel').scrollTop=0;paint();panel();document.getElementById('panel').scrollIntoView({block:'nearest',behavior:'smooth'})}
+function tip(e,d){
+  const el=document.getElementById('tip'),rs=byNum.get(+d.id);
+  const t=rs?tally(rs,S.area):null;
+  el.innerHTML=`<b>${esc(rs?rs[0].country:d.properties.name)}</b><br>`+(t?`${t.n} audit${t.n>1?'s':''} · ${S.area}<br>${bar(t)}<div class="note">${t.strong} strong · ${t.moderate} moderate · ${t.challenging} challenging</div>`:'<span class="note">No audits yet</span>');
+  const r=document.getElementById('mapbox').getBoundingClientRect();
+  let x=e.clientX-r.left+14,y=e.clientY-r.top+14;if(x>r.width-250)x-=260;if(y>r.height-110)y-=120;
+  Object.assign(el.style,{display:'block',left:x+'px',top:y+'px'});
+}
+function paint(){
+  const rs=filtered(),gr=group(rs);byNum=new Map();
+  for(const[c,x]of gr)if(NUM[c])byNum.set(NUM[c],x);
+  const max=d3.max([...byNum.values()],x=>x.length)||1;
+  const seq=d3.scaleSqrt().domain([0,max]).range([0,1]);
+  const land=css('--land');
+  g.selectAll('path').style('fill',d=>{const x=byNum.get(+d.id);if(!x)return land;
+      if(S.mode==='count')return d3.interpolateRgb(css('--panel')||'#eef',css('--head'))(.15+.85*seq(x.length));
+      return leanColor((lean(tally(x,S.area))+1)/2)})
+   .classed('sel',d=>S.sel&&NUM[S.sel]===+d.id)
+   .attr('tabindex',d=>byNum.has(+d.id)?0:null)
+   .attr('aria-label',d=>{const x=byNum.get(+d.id);return x?`${x[0].country}: ${x.length} audits, mostly ${verdict(tally(x,S.area))}`:null});
+  document.getElementById('legend').innerHTML=S.mode==='lean'
+   ?`<span>Mostly challenging</span><span class="ramp" style="background:linear-gradient(90deg,${css('--red')},${css('--amber')},${css('--green')})"></span><span>Mostly strong</span><span><span class="nodata"></span> No audits</span><span>· ${cap(S.area)} area</span><span>· Dots: one audit each, coloured by its level · Ringed pins: full audits</span>`
+   :`<span>Few audits</span><span class="ramp" style="background:linear-gradient(90deg,${d3.interpolateRgb(css('--panel'),css('--head'))(.15)},${css('--head')})"></span><span>${max} audits</span><span><span class="nodata"></span> None</span>`;
+  dots(rs);
+  lower(rs,gr);
+}
+
+function panel(){
+  const el=document.getElementById('panel');
+  const base=filtered({anyTech:true}).filter(r=>!S.sel||r.country_code===S.sel);
+  const rs=base.filter(r=>S.tech==='all'||r.technology===S.tech);
+  const name=S.sel?(base[0]?.country||S.sel):'All countries';
+  if(!rs.length){el.innerHTML=`<h2>${esc(name)}</h2><p>No audits match these filters.</p>${S.sel?'<button class="btn" id="clr">Show all countries</button>':''}`;bindClr();return}
+  const t=tally(rs,'overall'),v=verdict(t),wk=weakest(rs);
+  const sv=[...new Set(rs.map(r=>r.settings_version).filter(Boolean))];
+  const ft=d3.rollups(rs,x=>x.length,r=>r.farm_type).sort((a,b)=>b[1]-a[1]);
+  el.innerHTML=`<h2>${esc(name)}</h2>
+   <p class="note">${t.n} audit${t.n>1?'s':''}${S.tech!=='all'?' · '+TECH[S.tech]:''}${S.sel?' · '+esc(rs[0].region||''):''}</p>
+   <p>Overall: <span class="chip ${v}">${cap(v)}</span></p>
+   <h3>Six result areas</h3>
+   ${AREAS.map(a=>{const x=tally(rs,a);return `<div class="row"><span>${cap(a)}${a===wk?'<span class="weak">weakest</span>':''}</span>${bar(x)}<span class="n">${x.n}</span></div>`}).join('')}
+   <h3>Solar against biogas</h3>
+   ${techRows(base).map(([k,x,mx])=>{return `<div class="row"><span>${k==='agrivoltaics'?'Solar':cap(k)}</span>${x.n?bar(x,mx):'<span class="note">no audits</span>'}<span class="n">${x.n||''}</span></div>`}).join('')}
+   <h3>Who was audited</h3>
+   <p class="note">${ft.map(([k,n])=>`${n} ${esc(ftl(k))}`).join(' · ')} farms${S.sel?`<br>Settings: ${sv.slice(0,2).map(esc).join(', ')}`:''}</p>
+   ${S.sel?`<h3>Audits here</h3><p class="note">Newest first. Click one for its report.</p><div class="alist">${rs.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,80).map(r=>`<button data-a="${esc(r.id)}"><span>${r.date?esc(dstr(r.date)):'No date'}</span><span>${esc(TECH[r.technology]||r.technology)}</span><span class="chip ${esc(r.levels.overall)}">${esc(cap(r.levels.overall))}</span>${r.featured?`<span class="tag">${r.featured==='example'?'Example':'Test'}</span>`:''}</button>`).join('')}</div>
+   <button class="btn" id="clr">Show all countries</button>`:'<p class="note">Click a country, or any dot on the map, for details.</p>'}`;
+  bindClr();
+}
+function techRows(base){const tt=['agrivoltaics','biogas','both'].map(k=>[k,tally(base.filter(r=>r.technology===k),'overall')]),mx=Math.max(1,...tt.map(([,x])=>x.n));return tt.map(([k,x])=>[k,x,mx])}
+function bindClr(){const b=document.getElementById('clr');if(b)b.onclick=()=>{S.sel=null;S.audit=null;report();paint();panel()}}
+document.getElementById('panel').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b)openAudit(b.dataset.a)});
+document.getElementById('tests').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(b)openAudit(b.dataset.id)});
+document.getElementById('dots').addEventListener('change',e=>{S.dots=e.target.checked;paint()});
+
+function lower(rs,gr){
+  // heatmap
+  const top=[...gr].sort((a,b)=>b[1].length-a[1].length).slice(0,15);
+  document.getElementById('heat').innerHTML=`<tr><th>Country</th>${AREAS.map(a=>`<th class="a">${cap(a)}</th>`).join('')}</tr>`+
+    top.map(([c,x])=>{const wk=weakest(x);return `<tr class="click" data-c="${esc(c)}"><td class="name">${esc(x[0].country)} <span class="note">${x.length}</span></td>${AREAS.map(a=>{const t=tally(x,a);return `<td class="h${a===wk?' w':''}" style="background:${leanColor((lean(t)+1)/2)}" title="${esc(x[0].country)}, ${a}: ${t.strong} strong, ${t.moderate} moderate, ${t.challenging} challenging"></td>`}).join('')}</tr>`}).join('');
+  // months
+  const ms=Array.from({length:12},()=>({challenging:0,moderate:0,strong:0}));
+  for(const r of rs){if(!r.date)continue;const m=+r.date.slice(5,7)-1;if(m>=0&&m<12&&r.levels.overall in ms[m])ms[m][r.levels.overall]++}
+  const mx=d3.max(ms,m=>m.challenging+m.moderate+m.strong)||1;
+  document.getElementById('months').innerHTML=ms.map((m,i)=>`<div title="${d3.timeFormat('%B')(new Date(2026,i,1))}: ${m.strong} strong, ${m.moderate} moderate, ${m.challenging} challenging">${LV.map(l=>`<i style="height:${m[l]/mx*100}%;background:var(--${l==='challenging'?'red':l==='moderate'?'amber':'green'})"></i>`).join('')}</div>`).join('');
+  document.getElementById('mlab').innerHTML=ms.map((m,i)=>`<span>${'JFMAMJJASOND'[i]}</span>`).join('');
+  // list
+  const q=S.q.toLowerCase();
+  const lmax=Math.max(1,...[...gr].map(([,x])=>x.length));
+  document.getElementById('list').innerHTML=[...gr].filter(([c,x])=>!q||x[0].country.toLowerCase().includes(q)).sort((a,b)=>a[1][0].country.localeCompare(b[1][0].country))
+    .map(([c,x])=>{const t=tally(x,S.area);return `<button data-c="${esc(c)}"><span>${esc(x[0].country)}</span>${bar(t,lmax)}<span class="n">${t.n}</span></button>`}).join('')||'<p class="note">No country matches.</p>';
+}
+
+function select(c){document.getElementById('panel').scrollTop=0;S.sel=c;paint();panel();document.getElementById('mapbox').scrollIntoView({behavior:'smooth',block:'start'})}
+document.getElementById('heat').addEventListener('click',e=>{const tr=e.target.closest('tr[data-c]');if(tr)select(tr.dataset.c)});
+document.getElementById('list').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(b)select(b.dataset.c)});
+document.getElementById('q').addEventListener('input',e=>{S.q=e.target.value;paint()});
+document.getElementById('tech').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.tech=b.dataset.v;for(const x of e.currentTarget.children)x.setAttribute('aria-pressed',x===b);paint();panel()});
+for(const id of ['area','ftype','size','mode'])document.getElementById(id).addEventListener('change',e=>{S[id]=e.target.value;paint();panel()});
+document.getElementById('size').innerHTML+=BANDS.map(b=>`<option>${b}</option>`).join('');
+document.getElementById('zin').onclick=()=>svg.transition().call(zoom.scaleBy,1.6);
+document.getElementById('zout').onclick=()=>svg.transition().call(zoom.scaleBy,1/1.6);
+document.getElementById('zreset').onclick=()=>svg.transition().duration(600).call(zoom.transform,d3.zoomIdentity);
+document.getElementById('load').onclick=()=>{
+  const m=document.getElementById('pmsg');
+  try{const d=JSON.parse(document.getElementById('paste').value);const a=Array.isArray(d)?d:d.records;
+    if(!Array.isArray(a)||!a.length||!a[0].levels)throw new Error('Expected an array of records with levels.');
+    ALL=a.filter(r=>r&&r.country_code&&r.levels);S.sel=null;header();paint();panel();m.textContent=`Showing ${ALL.length} records.`}
+  catch(err){m.textContent='Could not read that: '+err.message}};
+
+async function getJSON(url,label){
+  const res=await fetch(url);if(!res.ok)throw new Error(url+' '+res.status);
+  const rd=res.body.getReader(),parts=[];let n=0;
+  for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;document.getElementById('loading').textContent=`Loading ${label}… ${(n/1024).toFixed(0)} KB`}
+  return JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer()));
+}
+(async()=>{
+  try{
+    geo=await getJSON('data/europe.json','map');
+    ALL=await getJSON('data/records.json','audit records');
+    feats=geo.features;
+    for(const f of feats)featBy.set(+f.id,f);
+    document.getElementById('loading').hidden=true;document.getElementById('app').hidden=false;
+    document.getElementById('tests').innerHTML+=ALL.filter(r=>r.featured).sort((a,b)=>a.featured.localeCompare(b.featured)).map(r=>`<button data-id="${esc(r.id)}" aria-pressed="false">${esc(r.title)}</button>`).join('');
+    header();drawMap();panel();
+    getJSON('data/audits.json','answers and SWOT').then(d=>{DET=d;panel();report()}).catch(err=>{document.getElementById('rep').insertAdjacentHTML('beforeend',`<p class="note">Could not load answers and SWOT: ${esc(err.message)}</p>`)});
+    let tw=0;const ro=new ResizeObserver(()=>{const w=document.getElementById('mapbox').clientWidth;if(w!==tw){tw=w;const tr=d3.zoomTransform(svg.node());drawMap();svg.call(zoom.transform,tr)}});
+    ro.observe(document.getElementById('mapbox'));
+    const mc=document.querySelector('.mapcol'),mro=new ResizeObserver(()=>document.documentElement.style.setProperty('--mh',Math.max(420,mc.offsetHeight)+'px'));mro.observe(mc);
+  }catch(err){document.getElementById('loading').textContent='Could not load the data: '+err.message}
+})();
+}
+</script>
+</body>
+</html>
